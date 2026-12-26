@@ -1,0 +1,167 @@
+# Project configuration. Facts marked "verified" were read in the source; others are plans.
+crop: wheat
+seasons_harvest_year: [2019, 2020, 2021, 2022, 2023, 2024, 2025]   # harvest year; 2019 = 2018-19
+
+paths:
+  yield_pdf_dir: data/raw/yield_pdfs
+  yield_overrides_csv: data/raw/yield_overrides.csv
+  yield_csv: data/processed/yield.csv
+  yield_validation_csv: reports/metrics/yield_validation.csv
+  yield_crosscheck_csv: reports/metrics/yield_crosscheck.csv
+  yield_coverage_csv: reports/metrics/yield_coverage.csv
+  yield_overrides_applied_csv: reports/metrics/yield_overrides_applied.csv
+  # Phase 3
+  districts_geojson: data/processed/districts.geojson
+  district_areas_csv: reports/metrics/district_areas.csv
+  patch_candidates_dir: data/interim/patch_candidates
+  patch_locations_csv: data/processed/patch_locations.csv
+  patch_report_csv: reports/metrics/patch_selection_report.csv
+  weather_raw_dir: data/raw/weather
+  weather_dekad_csv: data/processed/weather_dekad.csv
+  s2_dekad_csv: data/processed/s2_dekad_stats.csv
+  s2_first_acquisition_csv: data/processed/s2_first_acquisition.csv
+  timeseries_csv: data/processed/timeseries.csv
+  data_audit_csv: reports/metrics/data_audit.csv
+  patch_arrays_dir: data/processed/patches
+
+yield_checks:
+  crosscheck_warn_rel_diff: 0.005    # overlapping seasons differing by more than 0.5% are reported
+  crosscheck_error_rel_diff: 0.05    # more than 5% is an error (probable parse error or revision)
+
+# CRS "Final Rabi Estimates" reports. Each report holds a current and a previous season.
+# url_status records what was actually confirmed. Download the rest by hand from the CRS index:
+#   https://agripunjab.gov.pk/crs-services   (older mirror: agripunjab.punjab.gov.pk/index.php/node/8157)
+yield_reports:
+  - file: "Final Rabi Estimates 2019-20.pdf"
+    report_season: "2019-20"
+    url: null
+    url_status: "listed on the CRS index; PDF URL not found; not opened; layout unverified"
+  - file: "Final Rabi Estimates 2021-22.pdf"
+    report_season: "2021-22"
+    url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202021-22.pdf"
+    url_status: "verified: opened, all five wheat tables read (older layout, see README)"
+  - file: "Final Rabi Estimates 2023-24.pdf"
+    report_season: "2023-24"
+    url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202023-24.pdf"
+    url_status: "verified: opened, all five wheat tables read"
+  - file: "Final Rabi Estimates 2024-25.pdf"
+    report_season: "2024-25"
+    url: null
+    url_status: "listed on the CRS index; PDF URL not found; not opened; layout unverified"
+
+# Optional annual reports. The CRS index lists a report for every year. If present they are used
+# (current season preferred) and the plan check below reports where selection differs from the plan.
+optional_yield_reports:
+  - file: "Final Rabi Estimates 2018-19.pdf"
+    report_season: "2018-19"
+    url: null
+    url_status: "listed on the CRS index; URL not found"
+  - file: "Final Rabi Estimates 2020-21.pdf"
+    report_season: "2020-21"
+    url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202020-21.pdf"
+    url_status: "verified: opened, five wheat tables read; each table is printed twice with identical numbers"
+  - file: "Final Rabi Estimates 2022-23.pdf"
+    report_season: "2022-23"
+    url: null
+    url_status: "listed on the CRS index; URL not found"
+
+# Intended source for each harvest year when only the four planned reports are present.
+expected_plan:
+  2019: {report: "2019-20", role: previous}
+  2020: {report: "2019-20", role: current}
+  2021: {report: "2021-22", role: previous}
+  2022: {report: "2021-22", role: current}
+  2023: {report: "2023-24", role: previous}
+  2024: {report: "2023-24", role: current}   # cross-checked against the 2024-25 report (previous)
+  2025: {report: "2024-25", role: current}
+
+boundaries:
+  source: "HDX COD-AB Pakistan, pak_adm_wfp_20220909_SHP.zip (WFP SDI / OCHA, September 2022, CC BY-IGO)"
+  path: data/raw/boundaries          # folder or file with the unzipped shapefile; set after --inspect
+  layer: null                        # shapefile name or layer holding the DISTRICT polygons
+  name_column: null                  # set after --inspect (the column holding district names)
+  province_column: null              # set after --inspect (column holding province names, if any)
+  province_value: "Punjab"
+  simplify_tolerance_deg: 0.001      # about 100 m; keeps Earth Engine requests small
+  expected_districts: 36
+  total_area_km2_bounds: [190000, 215000]   # loose sanity bounds for the 36 districts together
+  max_overlap_km2: 50
+
+weather:
+  endpoint: "https://archive-api.open-meteo.com/v1/archive"   # confirmed in the Open-Meteo docs
+  model: era5            # sent as `models`; ERA5-Land has no precipitation or solar radiation, so ERA5 is used for all
+  timezone: Asia/Karachi # required by the API when daily variables are requested
+  points_per_district: 5
+  daily: [temperature_2m_max, temperature_2m_min, precipitation_sum, shortwave_radiation_sum]
+  hourly: [relative_humidity_2m]     # the daily list has no humidity, so it is averaged from hourly values
+  expected_units: {temperature_2m_max: "°C", temperature_2m_min: "°C", precipitation_sum: "mm",
+                   shortwave_radiation_sum: "MJ/m²", relative_humidity_2m: "%"}
+  request_sleep_seconds: 1.0
+  max_retries: 5
+  timeout_seconds: 60
+  attribution: "Weather data by Open-Meteo.com (ERA5, Copernicus Climate Change Service)"
+
+sentinel2:
+  collection: "COPERNICUS/S2_SR_HARMONIZED"
+  catalog_nominal_start: "2017-03-28"        # verified in the Earth Engine catalog
+  catalog_warning: "2017-2018 L2 coverage in the EE collection is not yet global"   # verified
+  # ASSUMPTION, not a verified date: the catalog does not state when global L2A coverage begins.
+  # 1 December 2018 is a provisional, month-level placeholder. Phase 3 will measure the first valid
+  # acquisition per district and replace it.
+  assumed_global_l2a_start: "2018-12-01"
+  season_window: {start_month_day: "11-01", end_month_day: "04-30"}   # Nov 1 (Y-1) to Apr 30 (Y)
+  step: dekad                                # 18 steps per season
+  cloud_score_collection: "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"   # verified in the catalog
+  cloud_qa_band: cs_cdf
+  cloud_clear_threshold: 0.60       # provisional; the catalog says 0.50-0.65 generally works. Tune in the data audit
+  reflectance_scale: 10000
+  district_stats_scale_m: 100       # scale for district-level statistics (cost control)
+  min_valid_cropland_fraction: 0.2  # provisional; a dekad with less valid cropland is left missing, not filled
+  use_measured_first_valid: true    # use data/processed/s2_first_acquisition.csv when it exists
+  missing_observation_policy:
+    interpolate_leading_gap: false           # never invent values before the first valid observation
+    backfill_from_future: false
+    fill_within_season: none                 # none | ffill_max_gap (ablation only)
+    model_input: "values + observation mask; missing values enter as 0 after scaling, mask = 0"
+    scaler_statistics: "observed training entries only"
+
+patches:
+  cropland_source: "ESA WorldCover v200 (2021), class 40 (Cropland)"    # one static map applied to all seasons
+  cropland_collection: "ESA/WorldCover/v200"      # verified in the catalog: band Map, class 40 = Cropland
+  cropland_class: 40
+  candidate_cell_m: 1280                          # 64 px x 20 m
+  candidate_grid_crs: "EPSG:32643"                # used for window selection only; arrays use the local UTM zone
+  weather_points_per_district: 5
+  patch_size_px: 64
+  pixel_size_m: 20
+  target_patches_per_district: 16
+  min_cropland_fraction: 0.8
+  relaxed_min_cropland_fraction: 0.6          # used only if fewer than 16 patches qualify
+  min_patches_per_district: 8                 # fewer than this is reported, not silently accepted
+  selection: "seeded random sample of qualifying windows; same locations for every season"
+  uses_labels_or_imagery_for_selection: false
+  seed: 20261213
+
+stages:                                       # steps are dekads counted from 1 November
+  early: {steps: 9,  cutoff: "01-31"}
+  mid:   {steps: 12, cutoff: "02-end"}
+  late:  {steps: 15, cutoff: "03-31"}
+  full:  {steps: 18, cutoff: "04-30"}         # reference only, not an early-season prediction
+
+evaluation:
+  split:                                      # harvest years, chronological
+    train: [2019, 2020, 2021, 2022, 2023]
+    validation: [2024]
+    test: [2025]
+  leave_one_year_out:
+    enabled: true
+    note: "extra experiment only; uses future years to predict earlier ones; never used to choose the final model"
+  models: [district_mean, ridge, random_forest, cnn_only, lstm_only, cnn_lstm]
+  leakage_rules:
+    - "scalers, imputers, feature selection and hyperparameters are fit on training years only"
+    - "district_mean baseline uses training-year means only"
+    - "stage features use data up to the stage cutoff only"
+    - "patch locations are chosen without labels or imagery"
+    - "all patches of a district-season stay in one split"
+    - "the test year is evaluated once, after model selection on the validation year"
+  optional_sensitivity: "repeat the main split without 2019 (partial Sentinel-2 coverage)"

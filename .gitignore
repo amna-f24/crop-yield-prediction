@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# downloaded source PDFs are not committed, but the overrides file and the PDF instructions are
+data/raw/yield_pdfs/*.pdf
+data/raw/boundaries/*
+data/raw/weather/
+data/interim/
+data/processed/patches/
+models/*.pt
+.ipynb_checkpoints/
+!data/raw/boundaries/README.md
+
+# generated outputs
+demo/
+reports/models/
+data/processed/*
+*.pt
+*.joblib
