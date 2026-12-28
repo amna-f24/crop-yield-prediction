@@ -1,0 +1,11 @@
+{
+  "model": "Weather-Based LSTM",
+  "train_samples": 108,
+  "validation_samples": 36,
+  "test_samples": 36,
+  "best_epoch": 70,
+  "validation_rmse_t_ha": 0.23765385218356821,
+  "test_mae_t_ha": 0.2932959198951721,
+  "test_rmse_t_ha": 0.35823473192916716,
+  "test_r2": 0.6825807094573975
+}

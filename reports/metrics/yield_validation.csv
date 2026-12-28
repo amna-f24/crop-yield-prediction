@@ -1,0 +1,25 @@
+level,file,season,role,district_raw,detail
+info,Final Rabi Estimates 2020-21.pdf,,,,area_kacres table printed more than once with identical numbers (pages 4;9); first copy used
+info,Final Rabi Estimates 2020-21.pdf,,,,production_kt table printed more than once with identical numbers (pages 5;10); first copy used
+info,Final Rabi Estimates 2020-21.pdf,,,,area_kha table printed more than once with identical numbers (pages 7;12); first copy used
+info,Final Rabi Estimates 2020-21.pdf,,,,yield_kg_ha table printed more than once with identical numbers (pages 8;13); first copy used
+warning,Final Rabi Estimates 2020-21.pdf,2021.0,current,Chakwal,"yield_kg_ha: printed_yield_unresolved; printed numbers [2693.0, 1664.0, 1682.0, 1718.0, 1718.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2020-21.pdf,2020.0,previous,Chakwal,"yield_kg_ha: printed_yield_unresolved; printed numbers [2693.0, 1664.0, 1682.0, 1718.0, 1718.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2020-21.pdf,2021.0,current,D.G. Khan,"yield_kg_ha: printed_yield_unresolved; printed numbers [3256.0, 3256.0, 3218.0, 1332.0, 3107.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2020-21.pdf,2020.0,previous,D.G. Khan,"yield_kg_ha: printed_yield_unresolved; printed numbers [3256.0, 3256.0, 3218.0, 1332.0, 3107.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2020-21.pdf,2021.0,current,Rajan Pur,"yield_kg_ha: printed_yield_unresolved; printed numbers [3461.0, 479.0, 3401.0, 3459.0, 3459.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2020-21.pdf,2020.0,previous,Rajan Pur,"yield_kg_ha: printed_yield_unresolved; printed numbers [3461.0, 479.0, 3401.0, 3459.0, 3459.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2021-22.pdf,2022.0,current,Jhang,"yield_kg_ha: printed_yield_unresolved; printed numbers [3170.0, 3170.0, 3318.0, 705.0, 3310.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2021-22.pdf,2021.0,previous,Jhang,"yield_kg_ha: printed_yield_unresolved; printed numbers [3170.0, 3170.0, 3318.0, 705.0, 3310.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2021-22.pdf,2022.0,current,Layyah,"yield_kg_ha: printed_yield_unresolved; printed numbers [2994.0, 2994.0, 2885.0, 883.0, 2829.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2021-22.pdf,2021.0,previous,Layyah,"yield_kg_ha: printed_yield_unresolved; printed numbers [2994.0, 2994.0, 2885.0, 883.0, 2829.0]. If this is a confirmed typo add a documented override."
+warning,Final Rabi Estimates 2020-21.pdf,2021.0,current,Chakwal,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2020-21.pdf,2021.0,current,D.G. Khan,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2020-21.pdf,2021.0,current,Rajan Pur,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2020-21.pdf,2020.0,previous,Chakwal,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2020-21.pdf,2020.0,previous,D.G. Khan,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2020-21.pdf,2020.0,previous,Rajan Pur,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2021-22.pdf,2022.0,current,Jhang,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2021-22.pdf,2022.0,current,Layyah,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2021-22.pdf,2021.0,previous,Jhang,printed yield not available; yield not validated
+warning,Final Rabi Estimates 2021-22.pdf,2021.0,previous,Layyah,printed yield not available; yield not validated

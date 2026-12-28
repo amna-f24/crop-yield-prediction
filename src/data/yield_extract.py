@@ -336,27 +336,75 @@ def assemble(long_df: pd.DataFrame, required_seasons=None, expected_reports=None
     wide["n_overrides"] = wide["n_overrides"].fillna(0).astype(int)
 
     is_dist = wide.district_id != PUNJAB_TOTAL
-    for r in wide[is_dist].itertuples():
-        base = dict(file=r.file, season=r.season, role=r.role, district=r.district_raw)
-        if pd.isna(r.area_kha) or pd.isna(r.production_kt):
-            add("error", "missing area or production value", **base)
+
+    # Some older reports spell the same district differently in separate tables (for example,
+    # "Jehlum" in one table and "Jhelum" in another). `wide` is keyed by the printed spelling,
+    # while the final dataset is keyed by the canonical district ID. Validate these split rows
+    # together when they are ordinary aliases, otherwise they are falsely reported as missing
+    # area/production even though the canonical district has both values.
+    district_groups = wide[is_dist].groupby(
+        ["file", "role", "season", "district_id"], sort=False, dropna=False
+    )
+    for (file_name, role, season, district_id), sub in district_groups:
+        base = dict(file=file_name, season=season, role=role, district=district_id)
+        alias_split = len(sub) > 1 and sub.status.eq("ok").all()
+
+        if alias_split:
+            area = sub.area_kha.sum(min_count=1)
+            production = sub.production_kt.sum(min_count=1)
+            if pd.isna(area) or pd.isna(production):
+                add("error", "missing area or production value after district-name harmonisation", **base)
+                continue
+
+            printed_yields = sub.yield_kg_ha.dropna().unique()
+            if len(printed_yields) == 1:
+                printed_yield = float(printed_yields[0])
+                calc = production / area * 1000
+                dec_area = float(sub.dec_area.min())
+                dec_prod = float(sub.dec_prod.min())
+                rel = abs(calc - printed_yield) / printed_yield
+                tol = (0.5 * 10 ** -dec_area / area + 0.5 * 10 ** -dec_prod / production
+                       + 0.5 / printed_yield + 0.002)
+                if rel > tol:
+                    add("error", f"computed {calc:.0f} vs printed {printed_yield:.0f} kg/ha "
+                                 f"({rel:.2%}, tol {tol:.2%}) after district-name harmonisation", **base)
+            elif len(printed_yields) > 1:
+                add("warning", "multiple printed yield values across spellings of the same district; "
+                               "printed-yield cross-check skipped", **base)
+
+            acres = sub.area_kacres.sum(min_count=1)
+            if not pd.isna(acres):
+                expected_area = acres * ACRE_TO_HA
+                rel = abs(expected_area - area) / area
+                tol = 0.5 / acres + 0.5 * 10 ** -float(sub.dec_area.min()) / area + 0.002
+                if rel > tol:
+                    add("error", f"area in hectares {area:.2f} disagrees with acres table "
+                                 f"({acres:.0f}k acres = {expected_area:.2f}k ha) after district-name harmonisation",
+                        **base)
             continue
-        if pd.isna(r.yield_kg_ha):
-            add("warning", "printed yield not available; yield not validated", **base)
-        else:
-            calc = r.production_kt / r.area_kha * 1000
-            rel = abs(calc - r.yield_kg_ha) / r.yield_kg_ha
-            tol = (0.5 * 10 ** -r.dec_area / r.area_kha + 0.5 * 10 ** -r.dec_prod / r.production_kt
-                   + 0.5 / r.yield_kg_ha + 0.002)       # rounding of the printed inputs and output
-            if rel > tol:
-                add("error", f"computed {calc:.0f} vs printed {r.yield_kg_ha:.0f} kg/ha ({rel:.2%}, tol {tol:.2%})", **base)
-        if not pd.isna(r.area_kacres):
-            exp = r.area_kacres * ACRE_TO_HA
-            rel = abs(exp - r.area_kha) / r.area_kha
-            tol = 0.5 / r.area_kacres + 0.5 * 10 ** -r.dec_area / r.area_kha + 0.002
-            if rel > tol:
-                add("error", f"area in hectares {r.area_kha:.2f} disagrees with acres table "
-                             f"({r.area_kacres:.0f}k acres = {exp:.2f}k ha)", **base)
+
+        # Ordinary rows and genuinely merged sub-districts retain the original row-level checks.
+        for r in sub.itertuples():
+            row_base = dict(file=r.file, season=r.season, role=r.role, district=r.district_raw)
+            if pd.isna(r.area_kha) or pd.isna(r.production_kt):
+                add("error", "missing area or production value", **row_base)
+                continue
+            if pd.isna(r.yield_kg_ha):
+                add("warning", "printed yield not available; yield not validated", **row_base)
+            else:
+                calc = r.production_kt / r.area_kha * 1000
+                rel = abs(calc - r.yield_kg_ha) / r.yield_kg_ha
+                tol = (0.5 * 10 ** -r.dec_area / r.area_kha + 0.5 * 10 ** -r.dec_prod / r.production_kt
+                       + 0.5 / r.yield_kg_ha + 0.002)       # rounding of the printed inputs and output
+                if rel > tol:
+                    add("error", f"computed {calc:.0f} vs printed {r.yield_kg_ha:.0f} kg/ha ({rel:.2%}, tol {tol:.2%})", **row_base)
+            if not pd.isna(r.area_kacres):
+                exp = r.area_kacres * ACRE_TO_HA
+                rel = abs(exp - r.area_kha) / r.area_kha
+                tol = 0.5 / r.area_kacres + 0.5 * 10 ** -r.dec_area / r.area_kha + 0.002
+                if rel > tol:
+                    add("error", f"area in hectares {r.area_kha:.2f} disagrees with acres table "
+                                 f"({r.area_kacres:.0f}k acres = {exp:.2f}k ha)", **row_base)
     for t in wide[~is_dist].itertuples():
         sub = wide[is_dist & (wide.file == t.file) & (wide.role == t.role)]
         for col in ("area_kha", "production_kt"):
@@ -372,7 +420,7 @@ def assemble(long_df: pd.DataFrame, required_seasons=None, expected_reports=None
     grp = g.agg(area_kha=("area_kha", lambda s: s.sum(min_count=1)),
                 production_kt=("production_kt", lambda s: s.sum(min_count=1)),
                 n_source_rows=("district_raw", "count"), n_overrides=("n_overrides", "sum"),
-                source_pages=("source_pages", lambda s: " | ".join(sorted(set(s)))))
+                source_pages=("source_pages", lambda s: " | ".join(sorted(set(str(x) for x in s if pd.notna(x))))))
     grp["area_ha"] = grp.area_kha * 1000
     grp["production_t"] = grp.production_kt * 1000
     grp["yield_t_ha"] = grp.production_t / grp.area_ha
@@ -446,7 +494,7 @@ def assemble(long_df: pd.DataFrame, required_seasons=None, expected_reports=None
 
 # --- command line --------------------------------------------------------------------------
 def load_config(path: str = "configs/config.yaml") -> dict:
-    return yaml.safe_load(Path(path).read_text())
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
 def config_inputs(cfg: dict):

@@ -1,0 +1,6 @@
+season,season_label,selected_file,report_season,selected_role,n_districts,n_missing,other_sources,matches_plan
+2020,2019-20,Final Rabi Estimates 2020-21.pdf,2020-21,previous,36,0,,True
+2021,2020-21,Final Rabi Estimates 2020-21.pdf,2020-21,current,36,0,Final Rabi Estimates 2021-22.pdf (previous),True
+2022,2021-22,Final Rabi Estimates 2021-22.pdf,2021-22,current,36,0,,True
+2023,2022-23,Final Rabi Estimates 2023-24.pdf,2023-24,previous,36,0,,True
+2024,2023-24,Final Rabi Estimates 2023-24.pdf,2023-24,current,36,0,,True

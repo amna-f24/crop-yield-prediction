@@ -81,15 +81,16 @@ def test_missing_values_stay_missing_and_are_masked():
 
 
 def _frame():
-    return pd.DataFrame({"district_id": ["a", "b"] * 7, "season": sorted([2019, 2020, 2021, 2022, 2023, 2024, 2025] * 2)})
+    return pd.DataFrame({"district_id": ["a", "b"] * 5, "season": sorted([2020, 2021, 2022, 2023, 2024] * 2)})
 
 
 def test_chronological_split_matches_config_and_guards_leakage():
     df = _frame()
     ev = CFG["evaluation"]["split"]
     sp = chronological_split(df, ev["train"], ev["validation"], ev["test"])
-    assert set(df.loc[sp["train"], "season"]) == {2019, 2020, 2021, 2022, 2023}
-    assert set(df.loc[sp["validation"], "season"]) == {2024} and set(df.loc[sp["test"], "season"]) == {2025}
+    assert set(df.loc[sp["train"], "season"]) == {2020, 2021, 2022}
+    assert set(df.loc[sp["validation"], "season"]) == {2023}
+    assert set(df.loc[sp["test"], "season"]) == {2024}
     assert_disjoint(df, sp["train"], sp["validation"])
     assert_disjoint(df, sp["validation"], sp["test"])
     with pytest.raises(LeakageError, match="overlap"):

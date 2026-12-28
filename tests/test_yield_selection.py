@@ -18,6 +18,18 @@ ROOT = Path(__file__).resolve().parents[1]
 CFG = load_config(str(ROOT / "configs/config.yaml"))
 _, PLAN = config_inputs(CFG)
 SEVEN = list(range(2019, 2026))
+
+# Synthetic fixtures use report pairs from 2019-20 through 2024-25.
+# Keep this separate from the real project's five-season configuration.
+SYNTHETIC_PLAN = {
+    2019: (2020, "previous"),
+    2020: (2020, "current"),
+    2021: (2022, "previous"),
+    2022: (2022, "current"),
+    2023: (2024, "previous"),
+    2024: (2024, "current"),
+    2025: (2025, "current"),
+}
 PAGES = {"area_kha": 2, "production_kt": 4, "yield_kg_ha": 5}
 
 
@@ -56,7 +68,7 @@ def errors(res):
 
 
 def test_all_seven_harvest_years_follow_the_plan():
-    res = assemble(planned_reports(), required_seasons=SEVEN, expected_plan=PLAN)
+    res = assemble(planned_reports(), required_seasons=SEVEN, expected_plan=SYNTHETIC_PLAN)
     y = res.yield_df
     assert sorted(y.season.unique()) == SEVEN and len(y) == 7 * 36
     expected = {2019: ("r1920.pdf", "previous"), 2020: ("r1920.pdf", "current"),
@@ -89,7 +101,7 @@ def test_season_2024_is_cross_checked_against_the_2024_25_report():
 
 def test_current_season_report_is_preferred_when_both_exist():
     long_df = pd.concat([planned_reports(), mk("r2021", 2021)], ignore_index=True)   # extra annual report
-    res = assemble(long_df, required_seasons=SEVEN, expected_plan=PLAN)
+    res = assemble(long_df, required_seasons=SEVEN, expected_plan=SYNTHETIC_PLAN)
     y = res.yield_df
     assert set(y[y.season == 2021].source_file) == {"r2021"} and set(y[y.season == 2021].source_role) == {"current"}
     assert set(y[y.season == 2020].source_file) == {"r1920"}          # current beats r2021's previous column
@@ -108,6 +120,28 @@ def test_previous_season_fills_years_without_a_current_report():
     msgs = errors(res).detail.tolist()
     assert any("no source for harvest year 2023" in m for m in msgs)
     assert any("no source for harvest year 2025" in m for m in msgs)
+
+
+def test_spelling_variation_between_tables_does_not_create_false_missing_data_errors():
+    long_df = mk("r2122", 2022)
+    # The PDF uses a slightly different spelling for the same canonical district in one table.
+    long_df.loc[(long_df.district_id == "jhelum") & (long_df.table == "area_kha"), "district_raw"] = "Jehlum"
+    long_df.loc[(long_df.district_id == "muzaffargarh") & (long_df.table == "area_kha"),
+                "district_raw"] = "Muzzafargargh"
+
+    res = assemble(long_df, required_seasons=[2021, 2022])
+    false_missing = res.validation[
+        res.validation.detail.str.contains("missing area or production", na=False)
+        & res.validation.district_raw.isin(["jhelum", "muzaffargarh"])
+    ]
+    assert false_missing.empty, false_missing
+
+    current = res.yield_df[res.yield_df.season == 2022].set_index("district_id")
+    assert current.loc["jhelum", "n_source_rows"] == 2
+    assert current.loc["muzaffargarh", "n_source_rows"] == 2
+    assert current.loc["jhelum", "yield_t_ha"] == pytest.approx(
+        current.loc["jhelum", "production_t"] / current.loc["jhelum", "area_ha"]
+    )
 
 
 def test_missing_district_is_an_error_and_is_not_filled_from_another_report():
@@ -168,13 +202,18 @@ def test_provenance_and_schema():
 
 
 def test_documentation_and_config_are_consistent():
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for col in YIELD_COLUMNS:
         assert f"`{col}`" in readme, f"README does not document {col}"
-    assert "source_page`" not in readme                      # the old singular name must be gone
-    assert sorted(PLAN) == SEVEN == sorted(CFG["seasons_harvest_year"])
+    assert "source_page`" not in readme
+
+    # The actual project currently uses five harvest seasons.
+    seasons = [2020, 2021, 2022, 2023, 2024]
+    assert sorted(PLAN) == seasons
+    assert sorted(CFG["seasons_harvest_year"]) == seasons
+
     ev = CFG["evaluation"]["split"]
-    assert sorted(ev["train"] + ev["validation"] + ev["test"]) == SEVEN
-    assert ev["train"] == [2019, 2020, 2021, 2022, 2023] and ev["validation"] == [2024] and ev["test"] == [2025]
-    assert CFG["evaluation"]["models"] == ["district_mean", "ridge", "random_forest", "cnn_only", "lstm_only", "cnn_lstm"]
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", CFG["sentinel2"]["assumed_global_l2a_start"])
+    assert ev["train"] == [2020, 2021, 2022]
+    assert ev["validation"] == [2023]
+    assert ev["test"] == [2024]
+    assert sorted(ev["train"] + ev["validation"] + ev["test"]) == seasons

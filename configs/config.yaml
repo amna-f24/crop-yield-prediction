@@ -1,6 +1,6 @@
 # Project configuration. Facts marked "verified" were read in the source; others are plans.
 crop: wheat
-seasons_harvest_year: [2019, 2020, 2021, 2022, 2023, 2024, 2025]   # harvest year; 2019 = 2018-19
+seasons_harvest_year: [2020, 2021, 2022, 2023, 2024]   # limited run: years with reports currently available
 
 paths:
   yield_pdf_dir: data/raw/yield_pdfs
@@ -32,10 +32,10 @@ yield_checks:
 # url_status records what was actually confirmed. Download the rest by hand from the CRS index:
 #   https://agripunjab.gov.pk/crs-services   (older mirror: agripunjab.punjab.gov.pk/index.php/node/8157)
 yield_reports:
-  - file: "Final Rabi Estimates 2019-20.pdf"
-    report_season: "2019-20"
-    url: null
-    url_status: "listed on the CRS index; PDF URL not found; not opened; layout unverified"
+  - file: "Final Rabi Estimates 2020-21.pdf"
+    report_season: "2020-21"
+    url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202020-21.pdf"
+    url_status: "verified: opened, five wheat tables read; each table is printed twice with identical numbers"
   - file: "Final Rabi Estimates 2021-22.pdf"
     report_season: "2021-22"
     url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202021-22.pdf"
@@ -44,47 +44,44 @@ yield_reports:
     report_season: "2023-24"
     url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202023-24.pdf"
     url_status: "verified: opened, all five wheat tables read"
-  - file: "Final Rabi Estimates 2024-25.pdf"
-    report_season: "2024-25"
-    url: null
-    url_status: "listed on the CRS index; PDF URL not found; not opened; layout unverified"
 
-# Optional annual reports. The CRS index lists a report for every year. If present they are used
-# (current season preferred) and the plan check below reports where selection differs from the plan.
+# Reports outside the current 2020-2024 run. Add them here if obtained and validated.
 optional_yield_reports:
   - file: "Final Rabi Estimates 2018-19.pdf"
     report_season: "2018-19"
     url: null
     url_status: "listed on the CRS index; URL not found"
-  - file: "Final Rabi Estimates 2020-21.pdf"
-    report_season: "2020-21"
-    url: "https://agripunjab.punjab.gov.pk/system/files/Final%20Rabi%20Estimates%202020-21.pdf"
-    url_status: "verified: opened, five wheat tables read; each table is printed twice with identical numbers"
+  - file: "Final Rabi Estimates 2019-20.pdf"
+    report_season: "2019-20"
+    url: null
+    url_status: "listed on the CRS index; PDF URL not found; not opened; layout unverified"
   - file: "Final Rabi Estimates 2022-23.pdf"
     report_season: "2022-23"
     url: null
     url_status: "listed on the CRS index; URL not found"
+  - file: "Final Rabi Estimates 2024-25.pdf"
+    report_season: "2024-25"
+    url: null
+    url_status: "listed on the CRS index; PDF URL not found; not opened; layout unverified"
 
 # Intended source for each harvest year when only the four planned reports are present.
 expected_plan:
-  2019: {report: "2019-20", role: previous}
-  2020: {report: "2019-20", role: current}
-  2021: {report: "2021-22", role: previous}
+  2020: {report: "2020-21", role: previous}
+  2021: {report: "2020-21", role: current}
   2022: {report: "2021-22", role: current}
   2023: {report: "2023-24", role: previous}
-  2024: {report: "2023-24", role: current}   # cross-checked against the 2024-25 report (previous)
-  2025: {report: "2024-25", role: current}
+  2024: {report: "2023-24", role: current} # 2024-25 cross-check is unavailable in this limited run
 
 boundaries:
-  source: "HDX COD-AB Pakistan, pak_adm_wfp_20220909_SHP.zip (WFP SDI / OCHA, September 2022, CC BY-IGO)"
-  path: data/raw/boundaries          # folder or file with the unzipped shapefile; set after --inspect
-  layer: null                        # shapefile name or layer holding the DISTRICT polygons
-  name_column: null                  # set after --inspect (the column holding district names)
-  province_column: null              # set after --inspect (column holding province names, if any)
+  source: "HDX COD-AB Pakistan"
+  path: data/raw/boundaries
+  layer: pak_admbnda_adm2_wfp_20220909
+  name_column: ADM2_EN
+  province_column: ADM1_EN
   province_value: "Punjab"
-  simplify_tolerance_deg: 0.001      # about 100 m; keeps Earth Engine requests small
+  simplify_tolerance_deg: 0.001
   expected_districts: 36
-  total_area_km2_bounds: [190000, 215000]   # loose sanity bounds for the 36 districts together
+  total_area_km2_bounds: [190000, 215000]
   max_overlap_km2: 50
 
 weather:
@@ -150,9 +147,9 @@ stages:                                       # steps are dekads counted from 1 
 
 evaluation:
   split:                                      # harvest years, chronological
-    train: [2019, 2020, 2021, 2022, 2023]
-    validation: [2024]
-    test: [2025]
+    train: [2020, 2021, 2022]
+    validation: [2023]
+    test: [2024]
   leave_one_year_out:
     enabled: true
     note: "extra experiment only; uses future years to predict earlier ones; never used to choose the final model"
@@ -164,4 +161,4 @@ evaluation:
     - "patch locations are chosen without labels or imagery"
     - "all patches of a district-season stay in one split"
     - "the test year is evaluated once, after model selection on the validation year"
-  optional_sensitivity: "repeat the main split without 2019 (partial Sentinel-2 coverage)"
+  optional_sensitivity: "not applicable to this 2020-2024 limited run; revisit if 2019 data is added"

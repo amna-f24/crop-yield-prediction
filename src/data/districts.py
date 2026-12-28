@@ -49,6 +49,7 @@ _ALIASES.update({
     "taunsa": "dera_ghazi_khan",
     # not Punjab province
     "islamabad": EXCLUDED, "ictislamabad": EXCLUDED,
+    "leiah": "layyah",
 })
 
 

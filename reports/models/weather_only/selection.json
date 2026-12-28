@@ -1,0 +1,32 @@
+{
+  "task": "weather-only wheat yield baseline",
+  "features": [
+    "rain_total_mm",
+    "solar_total_mj_m2",
+    "tmax_mean_c",
+    "tmin_mean_c",
+    "rh_mean_pct",
+    "tmax_max_c",
+    "tmin_min_c",
+    "wet_dekads",
+    "district_id"
+  ],
+  "train_years": [
+    2020,
+    2021,
+    2022
+  ],
+  "validation_years": [
+    2023
+  ],
+  "test_years": [
+    2024
+  ],
+  "selected_model": "ridge_a10_weather_only",
+  "selection_metric": "validation RMSE",
+  "n_samples": 180,
+  "n_train": 108,
+  "n_validation": 36,
+  "n_test": 36,
+  "satellite_status": "single Faisalabad preview only; not used in this model"
+}
